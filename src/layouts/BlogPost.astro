@@ -151,9 +151,26 @@ const {
   }
 
   .prose :global(h3) {
+    font-size: 1.15rem;
+    font-weight: 700;
     margin-top: var(--spacing-large);
     margin-bottom: var(--spacing-base);
     color: var(--color-primary);
+  }
+
+  .prose :global(h4),
+  .prose :global(h5),
+  .prose :global(h6) {
+    font-size: var(--font-size-base);
+    font-weight: 700;
+    margin-top: var(--spacing-large);
+    margin-bottom: var(--spacing-small);
+    color: var(--color-primary);
+  }
+
+  .prose :global(h6) {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   .prose :global(p) {

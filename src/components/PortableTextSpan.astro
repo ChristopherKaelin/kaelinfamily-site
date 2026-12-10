@@ -1,0 +1,30 @@
+---
+// Renders one Portable Text span, wrapping its text in each mark in order.
+// Text goes through Astro expressions, so it is always escaped.
+interface Props {
+  text: string;
+  marks: string[];
+  markDefs: Array<{ _key: string; _type: string; href?: string }>;
+}
+
+const { text, marks, markDefs } = Astro.props;
+const [mark, ...rest] = marks;
+
+const safeHref = (href?: string) => {
+  if (!href) return undefined;
+  const value = href.trim();
+  return /^(https?:|mailto:|tel:|\/|#)/i.test(value) ? value : undefined;
+};
+
+const markDef = mark ? markDefs.find((def) => def._key === mark) : undefined;
+const href = markDef?._type === 'link' ? safeHref(markDef.href) : undefined;
+const isExternal = href ? /^https?:/i.test(href) : false;
+---
+{!mark && text}
+{mark === 'strong' && <strong><Astro.self text={text} marks={rest} markDefs={markDefs} /></strong>}
+{mark === 'em' && <em><Astro.self text={text} marks={rest} markDefs={markDefs} /></em>}
+{mark && mark !== 'strong' && mark !== 'em' && (
+  href
+    ? <a href={href} {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><Astro.self text={text} marks={rest} markDefs={markDefs} /></a>
+    : <Astro.self text={text} marks={rest} markDefs={markDefs} />
+)}

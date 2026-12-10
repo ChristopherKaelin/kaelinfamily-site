@@ -1,0 +1,89 @@
+---
+// Small Portable Text renderer for Sanity post bodies.
+// Handles block styles (normal, h1-h6, blockquote), strong/em marks,
+// link annotations, and grouped bullet/number lists. Unknown block types are skipped.
+import PortableTextSpan from './PortableTextSpan.astro';
+
+interface Props {
+  value?: any[];
+  listNode?: ListNode; // internal: used when rendering a list recursively
+}
+
+type ListNode = { kind: 'list'; listItem: string; level: number; items: ItemNode[] };
+type ItemNode = { block: any; children: ListNode[] };
+type Node = { kind: 'block'; block: any } | ListNode;
+
+const { value = [] } = Astro.props;
+
+// Turn the flat block array into blocks and (possibly nested) lists.
+const buildNodes = (blocks: any[]): Node[] => {
+  const nodes: Node[] = [];
+  const stack: ListNode[] = [];
+
+  for (const block of blocks) {
+    if (block?._type !== 'block' || !block.listItem) {
+      stack.length = 0;
+      nodes.push({ kind: 'block', block });
+      continue;
+    }
+
+    const level = block.level ?? 1;
+    while (stack.length && stack[stack.length - 1].level > level) stack.pop();
+
+    let current = stack[stack.length - 1];
+    if (current && current.level === level && current.listItem !== block.listItem) {
+      stack.pop();
+      current = stack[stack.length - 1];
+    }
+
+    if (!current || current.level < level) {
+      const list: ListNode = { kind: 'list', listItem: block.listItem, level, items: [] };
+      const parentItem = current?.items[current.items.length - 1];
+      if (parentItem) parentItem.children.push(list);
+      else nodes.push(list);
+      stack.push(list);
+      current = list;
+    }
+
+    current.items.push({ block, children: [] });
+  }
+
+  return nodes;
+};
+
+const headingTags: Record<string, string> = {
+  h1: 'h1', h2: 'h2', h3: 'h3', h4: 'h4', h5: 'h5', h6: 'h6', blockquote: 'blockquote',
+};
+const tagFor = (style?: string) => headingTags[style ?? 'normal'] ?? 'p';
+
+const nodes = buildNodes(value);
+---
+{nodes.map((node) => {
+  if (node.kind === 'list') return <Astro.self listNode={node} value={[]} />;
+  const { block } = node;
+  if (block?._type !== 'block') return null;
+  const Tag = tagFor(block.style);
+  return (
+    <Tag>
+      {(block.children ?? []).map((child: any) =>
+        <PortableTextSpan text={child.text ?? ''} marks={child.marks ?? []} markDefs={block.markDefs ?? []} />
+      )}
+    </Tag>
+  );
+})}
+{Astro.props.listNode && (() => {
+  const list: ListNode = Astro.props.listNode;
+  const ListTag = list.listItem === 'number' ? 'ol' : 'ul';
+  return (
+    <ListTag>
+      {list.items.map((item) => (
+        <li>
+          {(item.block.children ?? []).map((child: any) =>
+            <PortableTextSpan text={child.text ?? ''} marks={child.marks ?? []} markDefs={item.block.markDefs ?? []} />
+          )}
+          {item.children.map((child) => <Astro.self listNode={child} value={[]} />)}
+        </li>
+      ))}
+    </ListTag>
+  );
+})()}

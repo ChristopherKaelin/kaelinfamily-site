@@ -1,19 +1,15 @@
 ---
 // src/components/ReadingTime.astro
+import { calculateReadingTime, DEFAULT_WORDS_PER_MINUTE } from '../utils/readingTime';
+
 export interface Props {
   content: string;
   wordsPerMinute?: number;
 }
 
-const { content, wordsPerMinute = 200 } = Astro.props;
+const { content, wordsPerMinute = DEFAULT_WORDS_PER_MINUTE } = Astro.props;
 
-function calculateReadingTime(text: string, wpm: number): string {
-  const words = text.trim().split(/\s+/).length;
-  const minutes = Math.ceil(words / wpm);
-  return `${minutes} min read`;
-}
-
-const readingTime = calculateReadingTime(content, wordsPerMinute);
+const readingTime = ` ${calculateReadingTime(content, wordsPerMinute)}`;
 ---
 
 <span class="reading-time inline-flex items-center gap-1 text-sm">

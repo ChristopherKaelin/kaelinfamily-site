@@ -2,6 +2,8 @@
 import BlogPost from '../../layouts/BlogPost.astro';
 import { sanityClient } from '../../../sanity.config.js';
 import VideoEmbed from '../../components/VideoEmbed.astro';
+import PortableText from '../../components/PortableText.astro';
+import { calculateReadingTime, portableTextToPlainText } from '../../utils/readingTime';
 
 export const prerender = true;
 export async function getStaticPaths() {
@@ -19,8 +21,7 @@ export async function getStaticPaths() {
       excerpt,
       "categories": categories[]->{title, "slug": slug.current},
       "excerpt": array::join(string::split(pt::text(body), "")[0..150], "") + "...",
-      "author": author->name,
-      "readingTime": string(round(length(pt::text(body)) / 200)) + " min read"
+      "author": author->name
     }
 	`);
 
@@ -34,6 +35,7 @@ export async function getStaticPaths() {
 }
 
 const post = Astro.props;
+const readingTime = calculateReadingTime(portableTextToPlainText(post.body));
 ---
 
 <BlogPost
@@ -44,14 +46,10 @@ const post = Astro.props;
 	categories={post.categories}
 	slug={post.slug}
 	author={post.author}
-	readingTime={post.readingTime}
+	readingTime={readingTime}
 >
 	<div>
-		{post.body && post.body.map((block: any) => {
-			if (block._type === 'block') {
-				return <p>{block.children?.map((child: any) => child.text).join('')}</p>
-			}
-		})}
+		{post.body && <PortableText value={post.body} />}
 		{post.videoUrl && <VideoEmbed url={post.videoUrl} />}
 
 	</div>

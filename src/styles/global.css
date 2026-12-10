@@ -404,7 +404,14 @@ p { margin-bottom: var(--spacing-base); }
   color: var(--color-muted);
 }
 
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .meta-item svg {
+  flex-shrink: 0;
   opacity: 0.7;
 }
 
