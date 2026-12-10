@@ -24,6 +24,15 @@ const { postId, href, class: className } = Astro.props;
         );
 
         if (postId) {
+          // Count each post once per browser tab session
+          const key = `viewed:${postId}`;
+          try {
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, "1");
+          } catch {
+            // Storage blocked (private mode, etc.): fall through and count it
+          }
+
           // Don't wait for the API call to complete - let the navigation happen
           fetch("/api/increment-view", {
             method: "POST",
